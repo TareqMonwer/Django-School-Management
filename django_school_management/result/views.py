@@ -1,6 +1,6 @@
 from django.db import IntegrityError
 from django.contrib import messages
-from django.contrib.auth.decorators import user_passes_test
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse, HttpResponse
 import json
@@ -47,6 +47,8 @@ def result_detail_view(request, student_pk):
     return render(request, 'result/result_detail.html', ctx)
 
 
+@login_required
+@user_passes_test(user_is_teacher_or_administrative)
 def find_student(request, student_id):
     """ Find student by given id for result entry."""
     student = Student.objects.get(

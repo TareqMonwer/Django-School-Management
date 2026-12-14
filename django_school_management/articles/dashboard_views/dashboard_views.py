@@ -1,4 +1,6 @@
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.mixins import UserPassesTestMixin
+from django.views.decorators.http import require_POST
 from django.shortcuts import get_object_or_404, redirect
 from django.views.generic import CreateView, ListView, DeleteView
 from django.shortcuts import render
@@ -65,13 +67,14 @@ class DashboardArticleDeleteView(UserPassesTestMixin, DeleteView):
 dashboard_article_delete = DashboardArticleDeleteView.as_view()
 
 
+@login_required
+@user_passes_test(user_is_admin_su_editor_or_ac_officer)
+@require_POST
 def dashboard_article_draft(request, pk):
     article = get_object_or_404(Article, pk=pk)
-
-    if request.method == 'POST':
-        article.status = 'draf'
-        article.save()
-        return redirect('articles:dashboard_manage')
+    article.status = 'draf'
+    article.save()
+    return redirect('articles:dashboard_manage')
 
 
 class SubscribersManageView(UserPassesTestMixin, ListView):
