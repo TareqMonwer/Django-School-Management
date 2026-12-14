@@ -1,6 +1,11 @@
 # Django-School-Management
 A fullstack school management project in django, bootstrap-4 and javascript.
 
+# Screenshots
+![Admin dashboard](assets/screenshots/06-dashboard.png)
+
+See [screenshots.md](screenshots.md) for more: the setup wizard, admissions, students, results, user approvals, payments, blog and notices.
+
 # Required setup components:
 - PostgreSQL Database
 - Redis instance up and running
@@ -27,6 +32,34 @@ And finally, while django server is running, run this command on another termina
 
 # Additional Resources:
 + Create braintree sandbox account from: https://sandbox.braintreegateway.com/login
+
+# Load demo data
+To try the project with realistic data, load the demo school used in the [screenshots](screenshots.md). Run this on a fresh database, after `python manage.py migrate`:
+
+```
+python manage.py load_demo_data
+```
+
+This loads **Greenfield Model School**, a fictional school with:
+- 3 groups (Science, Business Studies, Humanities), classes 6–10 and SSC subjects
+- 12 teachers, 72 applicants and 36 enrolled students with final exam results
+- 8 notices, 6 blog articles and 24 online payments
+- 11 user accounts with different roles, 5 of them waiting for approval
+
+Sign in at `/accounts/login/` with any of these accounts. They all use the password `demo@123`:
+
+| Email | Role |
+|---|---|
+| `demosuperuser@example.com` | Admin (superuser) |
+| `nasrin.akter@example.com` | Academic officer |
+| `kamrul.islam@example.com` | Teacher |
+| `editor.tanvir@example.com` | Editor |
+| `rafi.hossain@example.com` | Student |
+
+Notes:
+- The command stops if the database already has an institute, so it won't overwrite your data. Use `--force` to load it anyway; rows with the same IDs will be replaced.
+- It copies the demo images to `media/demo/` and then loads `django_school_management/institute/fixtures/demo_school.json`.
+- These are public demo passwords. Don't load this data on a site that's reachable from the internet.
 
 # Usage/testing
 Use provided [fixtures](https://docs.djangoproject.com/en/3.1/howto/initial-data/) for each applications. <br>
