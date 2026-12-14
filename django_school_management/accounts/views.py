@@ -3,7 +3,7 @@ from django.http import JsonResponse
 from django.shortcuts import render, redirect
 from django.contrib import messages
 from django.contrib.auth.decorators import user_passes_test, login_required
-from django.contrib.auth.mixins import UserPassesTestMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import ValidationError
 from django.views.generic import ListView
 from django.views.generic.edit import UpdateView
@@ -239,10 +239,13 @@ def profile_picture_upload(request):
     return JsonResponse({'status': 'ok', 'imgUrl': request.user.profile.profile_picture.url})
 
 
-class UserUpdateView(UpdateView):
+class UserUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     form_class = UserChangeFormDashboard
     queryset = User.objects.all()
     template_name = 'account/dashboard/update_user.html'
+
+    def test_func(self):
+        return user_is_admin_or_su(self.request.user)
 
     def get_success_url(self):
         return reverse(

@@ -1,9 +1,13 @@
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.http import JsonResponse
 from django.shortcuts import render, get_object_or_404, redirect
 from django_school_management.notices.forms import NoticeDocumentForm, NoticeForm
 from django_school_management.notices.models import NoticeDocument, Notice
+from permission_handlers.administrative import user_is_admin_su_editor_or_ac_officer
 
 
+@login_required
+@user_passes_test(user_is_admin_su_editor_or_ac_officer)
 def publish_notice_documents(request, notice_pk=0):
     
     if request.method == 'POST':

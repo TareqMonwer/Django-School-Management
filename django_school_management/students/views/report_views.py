@@ -6,11 +6,13 @@ from django.db.models import Count
 from django.shortcuts import render
 from django.http import JsonResponse, HttpResponse
 from django.template.loader import get_template
+from django.contrib.auth.decorators import login_required, user_passes_test
 
 from django_school_management.students.models import AdmissionStudent
 from django_school_management.academics.models import Department
 from django_school_management.institute.models import City
 from django_school_management.students.utils.helpers import render_to_pdf
+from permission_handlers.administrative import user_is_admin_su_or_ac_officer
 
 
 # Helper functions
@@ -58,6 +60,8 @@ def _get_active_cities_record(cities_qs, applications, admissions):
     return city_records
 
 
+@login_required
+@user_passes_test(user_is_admin_su_or_ac_officer)
 def counsel_monthly_report(request, response_type='html', date_param=None):
     """
     Renders a template containing last mont's report of counsel (admission, application related stuff).
@@ -136,6 +140,8 @@ def counsel_monthly_report(request, response_type='html', date_param=None):
     return render(request, 'students/reports/counsel_monthly_report.html', ctx)
 
 
+@login_required
+@user_passes_test(user_is_admin_su_or_ac_officer)
 def yearly_graph_api(request):
     applications = AdmissionStudent.objects.annotate(
         month=ExtractMonth('created')).values('month').annotate(

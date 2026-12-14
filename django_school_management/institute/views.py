@@ -1,4 +1,5 @@
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core import serializers
 from django.db import models
 from django.shortcuts import redirect, render
@@ -15,27 +16,35 @@ from django_school_management.institute.forms.onboarding_forms import (
     OnboardingAcademicSessionForm,
     LoadSubjectsFromCurriculumForm,
 )
+from permission_handlers.administrative import user_is_admin_or_su
 from .models import InstituteProfile
+
+
+class InstituteAdminRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    """Institute settings are for admins and superusers only."""
+
+    def test_func(self):
+        return user_is_admin_or_su(self.request.user)
 
 
 # ──────────────────────────────────────────────
 # Existing config views (kept for settings pages)
 # ──────────────────────────────────────────────
 
-class InstituteProfileConfigListView(ListView):
+class InstituteProfileConfigListView(InstituteAdminRequiredMixin, ListView):
     model = InstituteProfile
     context_object_name = 'institute_profiles'
     template_name = 'institute/dashboard/institute_profile_list.html'
 
 
-class InstituteProfileConfigDashboard(UpdateView):
+class InstituteProfileConfigDashboard(InstituteAdminRequiredMixin, UpdateView):
     model = InstituteProfile
     fields = '__all__'
     pk_url_kwarg = 'institute_pk'
     template_name = 'institute/dashboard/config_form.html'
 
 
-class InstituteProfileSetupDashboard(CreateView):
+class InstituteProfileSetupDashboard(InstituteAdminRequiredMixin, CreateView):
     model = InstituteProfile
     form_class = InstituteProfileCreateForm
     template_name = 'institute/dashboard/config_form.html'
@@ -55,7 +64,7 @@ class InstituteProfileSetupDashboard(CreateView):
         return reverse_lazy('institute:institute_detail', kwargs={'institute_pk': institute.pk})
 
 
-class InstituteProfileDetailDashboard(DetailView):
+class InstituteProfileDetailDashboard(InstituteAdminRequiredMixin, DetailView):
     model = InstituteProfile
     pk_url_kwarg = 'institute_pk'
     template_name = 'institute/dashboard/config.html'
@@ -67,7 +76,7 @@ class InstituteProfileDetailDashboard(DetailView):
         return ctx
 
 
-class SetActiveInstituteProfile(View):
+class SetActiveInstituteProfile(InstituteAdminRequiredMixin, View):
     def get(self, request, institute_pk, *args, **kwargs):
         institute = InstituteProfile.objects.get(pk=institute_pk)
         institute.active = True
