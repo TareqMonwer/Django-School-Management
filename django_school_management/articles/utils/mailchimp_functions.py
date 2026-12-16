@@ -1,26 +1,27 @@
 import requests
-import json
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 
-if settings.USE_MAILCHIMP:
-    MAILCHIMP_API_KEY=settings.MAILCHIMP_API_KEY
-    MAILCHIMP_DATA_CENTER=settings.MAILCHIMP_DATA_CENTER
-    MAILCHIMP_LIST_ID = settings.MAILCHIMP_LIST_ID
-
-    API_URL = f'https://{MAILCHIMP_DATA_CENTER}.api.mailchimp.com/3.0'
-    memebers_endpoint = f'{API_URL}/lists/{MAILCHIMP_LIST_ID}/members'
 
 def subscribe(email):
+    if not settings.USE_MAILCHIMP:
+        raise ImproperlyConfigured("Mailchimp is not enabled.")
+
+    members_endpoint = (
+        f"https://{settings.MAILCHIMP_DATA_CENTER}.api.mailchimp.com/3.0/"
+        f"lists/{settings.MAILCHIMP_LIST_ID}/members"
+    )
     data = {
         "email_address": email,
-        "status": "subscribed"
+        "status": "pending"
     }
     try:
-        r = requests.post(
-            memebers_endpoint,
-            auth=("", MAILCHIMP_API_KEY),
-            data=json.dumps(data)
+        response = requests.post(
+            members_endpoint,
+            auth=("", settings.MAILCHIMP_API_KEY),
+            json=data
         )
-        return r.status_code, r.json()
-    except:
-        raise Exception("Mailchimp is not configured properly.")
+    except requests.RequestException as exc:
+        raise RuntimeError("Unable to subscribe with Mailchimp.") from exc
+
+    return response.status_code, response.json()
