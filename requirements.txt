@@ -135,7 +135,7 @@ six==1.16.0
 social-auth-core==6.2.0
 soupsieve==4.0
 SQLAlchemy==1.4.49
-sqlparse==0.6.0
+sqlparse==0.6.1
 sslcommerz-lib==1.0
 svglib==2.3.1
 tablib==3.10.0
