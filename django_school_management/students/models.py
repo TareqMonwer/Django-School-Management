@@ -5,6 +5,8 @@ from django.db import (
     models, OperationalError, 
     IntegrityError, transaction
 )
+from django.db.models import Max
+from django.db.models.functions import Cast
 from django.conf import settings
 from django_school_management.academics.models import (
     Department, Semester,
@@ -230,19 +232,15 @@ class Student(ExportModelOperationsMixin('student'), TimeStampedModel):
 
     def _find_last_admitted_student_serial(self):
         # What is the last temp_id for this year, dept?
-        item_serial_obj = TempSerialID.objects.filter(
+        # serial is text, where "9" sorts after "10": compare as numbers, and
+        # leave out empty or non-numeric values, which can't be cast.
+        last_serial = TempSerialID.objects.filter(
             department=self.admission_student.choosen_department,
             year=self.ac_session,
-        ).order_by('serial').last()
-
-        if item_serial_obj:
-            # Return last temp_id
-            serial_number = item_serial_obj.serial
-            return int(serial_number)
-        else:
-            # If no temp_id object for this year and department found
-            # return 0
-            return 0
+            serial__regex=r'^[0-9]{1,18}$',
+        ).aggregate(last=Max(Cast('serial', models.BigIntegerField())))['last']
+        # no temp_id object for this year and department yet: start from 0
+        return last_serial or 0
     
     def get_temp_id(self):
         # Get current year (academic) last two digit
