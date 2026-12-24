@@ -8,7 +8,7 @@ from django.urls import reverse
 
 from .models import AdmissionStudent, Student
 from django_school_management.academics.models import (
-    AcademicSession, Batch, Department, Semester,
+    AcademicSession, Batch, Department, Semester, TempSerialID,
 )
 from django_school_management.students.tasks import send_admission_confirmation_email
 
@@ -123,3 +123,27 @@ class TestTemporaryId(TestCase):
     def test_numbering_goes_past_nine(self):
         ids = [self.admit().temporary_id for _ in range(12)]
         self.assertEqual(ids, [f'26-21-15-{n}' for n in range(1, 13)])
+
+    def test_blank_and_non_numeric_serials_are_ignored(self):
+        for _ in range(3):
+            self.admit()
+        for serial, bad in zip(('1', '2'), ('', 'A-7')):
+            TempSerialID.objects.filter(serial=serial).update(serial=bad)
+        self.assertEqual(self.admit().temporary_id, '26-21-15-4')
+
+    def test_numbering_starts_at_one_without_a_numeric_serial(self):
+        self.admit()
+        TempSerialID.objects.update(serial='')
+        self.assertEqual(self.admit().temp_serial, '1')
+
+    def test_each_department_and_session_is_numbered_separately(self):
+        self.admit()
+        self.session = AcademicSession.objects.create(year=2027)
+        self.assertEqual(self.admit().temp_serial, '1')
+        self.department = Department.objects.create(
+            name='Civil', short_name='cvl', code=16
+        )
+        self.batch = Batch.objects.create(
+            department=self.department, year=self.session, number=22
+        )
+        self.assertEqual(self.admit().temporary_id, '27-22-16-1')
