@@ -6,8 +6,10 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import AdmissionStudent
-from django_school_management.academics.models import Department
+from .models import AdmissionStudent, Student
+from django_school_management.academics.models import (
+    AcademicSession, Batch, Department, Semester,
+)
 from django_school_management.students.tasks import send_admission_confirmation_email
 
 
@@ -84,3 +86,40 @@ class EmailTest(TestCase):
         )
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].subject, 'Test subject')
+
+
+class TestTemporaryId(TestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.department = Department.objects.create(
+            name='Computer', short_name='cmt', code=15
+        )
+        cls.session = AcademicSession.objects.create(year=2026)
+        cls.semester = Semester.objects.create(number=1)
+        cls.batch = Batch.objects.create(
+            department=cls.department, year=cls.session, number=21
+        )
+
+    def admit(self):
+        applicant = AdmissionStudent.objects.create(
+            name='TestStudent',
+            fathers_name='testfather',
+            mothers_name='testmother',
+            date_of_birth=date(2008, 1, 1),
+            email='student@example.com',
+            department_choice=self.department,
+            choosen_department=self.department,
+            admitted=True,
+            paid=True,
+        )
+        return Student.objects.create(
+            admission_student=applicant,
+            semester=self.semester,
+            batch=self.batch,
+            ac_session=self.session,
+        )
+
+    def test_numbering_goes_past_nine(self):
+        ids = [self.admit().temporary_id for _ in range(12)]
+        self.assertEqual(ids, [f'26-21-15-{n}' for n in range(1, 13)])
